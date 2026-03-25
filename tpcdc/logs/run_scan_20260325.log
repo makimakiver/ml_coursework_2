@@ -1,0 +1,112 @@
+Device: mps
+Epochs — SimCLR: 500 | Classifier: 200 | SCAN: 100
+Clustering method: SCAN (modification)
+
+============================================================
+  Phase 1: Loading CIFAR-10
+============================================================
+Train pool: 50000 images | Test: 10,000 images
+
+============================================================
+  Phase 2: SimCLR Pretraining (Step 1a)
+============================================================
+[SimCLR] Loading backbone from simclr.pth
+
+============================================================
+  Phase 3: Extracting Embeddings
+============================================================
+[SimCLR] Extracted embeddings: torch.Size([50000, 512])
+
+============================================================
+  Phase 4a: Building KNN Graph for SCAN
+============================================================
+[SCAN] KNN graph built: 50000 samples, K=20 neighbours each
+[SCAN] KNN graph built: torch.Size([50000, 20])
+
+============================================================
+  Phase 4: SCAN Clustering | B=10 clusters
+============================================================
+[SCAN] Training clustering head on mps | clusters=10 | epochs=100
+  Epoch [   1/100]  loss=-2.3444
+  Epoch [  10/100]  loss=-3.9069
+  Epoch [  20/100]  loss=-4.0766
+  Epoch [  30/100]  loss=-4.1096
+  Epoch [  40/100]  loss=-4.1220
+  Epoch [  50/100]  loss=-4.1284
+  Epoch [  60/100]  loss=-4.1349
+  Epoch [  70/100]  loss=-4.1442
+  Epoch [  80/100]  loss=-4.1477
+  Epoch [  90/100]  loss=-4.1512
+  Epoch [ 100/100]  loss=-4.1524
+[SCAN] Clustering head saved to scan_head_B10.pth
+[SCAN] Cluster assignments: torch.Size([50000]) | unique clusters used: 10
+[SCAN] 10 clusters populated (requested 10)
+
+============================================================
+  Phase 5: Sample Selection | B=10
+============================================================
+[TypiClust] Selecting 10 samples from 10 clusters (min_size=5)
+  Selected 2/10 | last cluster=5 (size=5346)
+  Selected 4/10 | last cluster=8 (size=5016)
+  Selected 6/10 | last cluster=0 (size=4977)
+  Selected 8/10 | last cluster=7 (size=4943)
+  Selected 10/10 | last cluster=3 (size=4467)
+[TypiClust] Done. 10 samples selected.
+[TPCRP+SCAN] Selected indices (B=10): [37111, 30085, 17387, 3766, 18426, 28396, 29494, 46119, 37016, 18923]
+[Random] Selected 10 samples (seed=42)
+[Random] Selected indices (B=10): [4297, 38691, 4461, 32723, 21941, 21648, 34867, 4708, 10073, 42926]
+
+============================================================
+  Phase 6: Classifier Training & Evaluation | B=10
+============================================================
+[Result] TPCRP+SCAN | B=10 | Test accuracy: 18.68%
+[Result] Random | B=10 | Test accuracy: 12.88%
+
+============================================================
+  Phase 4: SCAN Clustering | B=50 clusters
+============================================================
+[SCAN] Training clustering head on mps | clusters=50 | epochs=100
+  Epoch [   1/100]  loss=-3.9534
+  Epoch [  10/100]  loss=-6.2111
+  Epoch [  20/100]  loss=-6.5981
+  Epoch [  30/100]  loss=-6.6783
+  Epoch [  40/100]  loss=-6.7056
+  Epoch [  50/100]  loss=-6.7214
+  Epoch [  60/100]  loss=-6.7337
+  Epoch [  70/100]  loss=-6.7439
+  Epoch [  80/100]  loss=-6.7465
+  Epoch [  90/100]  loss=-6.7552
+  Epoch [ 100/100]  loss=-6.7568
+[SCAN] Clustering head saved to scan_head_B50.pth
+[SCAN] Cluster assignments: torch.Size([50000]) | unique clusters used: 50
+[SCAN] 50 clusters populated (requested 50)
+
+============================================================
+  Phase 5: Sample Selection | B=50
+============================================================
+[TypiClust] Selecting 50 samples from 50 clusters (min_size=5)
+  Selected 10/50 | last cluster=42 (size=1127)
+  Selected 20/50 | last cluster=2 (size=1034)
+  Selected 30/50 | last cluster=29 (size=983)
+  Selected 40/50 | last cluster=36 (size=907)
+  Selected 50/50 | last cluster=5 (size=658)
+[TypiClust] Done. 50 samples selected.
+
+============================================================
+  Phase 6: Classifier Training & Evaluation | B=50
+============================================================
+[Result] TPCRP+SCAN | B=50 | Test accuracy: 24.94%
+[Result] Random | B=50 | Test accuracy: 21.39%
+
+============================================================
+  FINAL RESULTS — TPCRP+SCAN vs Random Baseline
+============================================================
+  Budget        Method   Test Accuracy
+------------------------------------------
+      10    TPCRP+SCAN          18.68%
+      10        Random          12.88%
+
+      50    TPCRP+SCAN          24.94%
+      50        Random          21.39%
+
+[Log] Saved to logs/run_scan_20260325_220604.json

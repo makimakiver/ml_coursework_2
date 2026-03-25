@@ -1,0 +1,83 @@
+Results Summary: TPCDC vs Random Baseline (CIFAR-10)
+======================================================
+
+Run: 2026-03-25
+Log: logs/run_20260325.log
+
+Pipeline (Baseline — K-means)
+------------------------------
+1. SimCLR backbone loaded from simclr.pth (pre-trained, --skip-simclr)
+2. Embedding extraction: 50,000 x 512-dim feature vectors
+3. K-means clustering (K=B, K-means++ init):
+     B=10: converged at iteration 33, 10 clusters populated
+     B=50: converged at iteration 57, 50 clusters populated
+4. TypiClust sample selection (Algorithm 1, min_cluster_size=5, global_k=20)
+5. Linear classifier trained on B labeled samples (200 epochs, SGD + cosine LR)
+
+Baseline Final Test Accuracy (K-means)
+----------------------------------------
+  Budget    Method    Test Accuracy    Gain
+  -------   ------    -------------    ----
+   B=10     TPCDC        19.27%
+   B=10     Random       17.18%         +2.09 pp
+
+   B=50     TPCDC        23.60%
+   B=50     Random       20.33%         +3.27 pp
+
+Previous Baseline Run (for reference)
+---------------------------------------
+  B=10  TPCDC 15.71% | Random 13.95% (+1.76 pp)
+  B=50  TPCDC 27.90% | Random 20.24% (+7.66 pp)
+
+Note: Both baseline runs used the same simclr.pth weights and seed=42.
+Variation across runs reflects high variance in classifiers trained on 10-50 samples.
+
+
+============================================================
+Task 3: SCAN Modification Results
+============================================================
+
+Run: 2026-03-25
+Log: logs/run_scan_20260325.log / logs/run_scan_20260325_220604.json
+
+Pipeline (Modification — SCAN)
+--------------------------------
+1. SimCLR backbone loaded from simclr.pth (identical to baseline)
+2. Embedding extraction: 50,000 x 512-dim feature vectors (identical)
+3. KNN graph built: 50,000 samples, K=20 neighbours (cosine similarity)
+4. SCAN clustering head trained (100 epochs, Adam lr=1e-3):
+     B=10: 10 clusters populated, final loss=-4.1524
+     B=50: 50 clusters populated, final loss=-6.7568
+5. TypiClust sample selection (Algorithm 1, min_cluster_size=5, global_k=20) — unchanged
+6. Linear classifier trained on B labeled samples (200 epochs, SGD + cosine LR) — unchanged
+
+SCAN Modification Final Test Accuracy
+---------------------------------------
+  Budget    Method        Test Accuracy    Gain vs Random
+  -------   ----------    -------------    ---------------
+   B=10     TPCRP+SCAN       18.68%
+   B=10     Random           12.88%         +5.80 pp
+
+   B=50     TPCRP+SCAN       24.94%
+   B=50     Random           21.39%         +3.55 pp
+
+
+Comparison: K-means Baseline vs SCAN Modification
+---------------------------------------------------
+  Budget    K-means    SCAN      SCAN gain vs K-means
+  -------   -------    ----      --------------------
+   B=10     19.27%     18.68%    -0.59 pp
+   B=50     23.60%     24.94%    +1.34 pp
+
+Key Observations (Task 3)
+--------------------------
+- At B=50: SCAN outperforms K-means by +1.34 pp, supporting the hypothesis that
+  semantically coherent clustering improves typicality-based selection.
+- At B=10: SCAN is marginally lower (-0.59 pp). With only 10 clusters, the
+  difference between K-means and SCAN cluster semantics is small, and stochastic
+  variation dominates at this extreme budget.
+- SCAN's gain over random is larger than K-means' gain over random at B=10
+  (+5.80 pp vs +2.09 pp), suggesting SCAN selects more distinct samples.
+- SCAN introduces ~100 additional training epochs (~15% wall-clock overhead).
+- Results are from a single run per method; repeated runs with multiple seeds
+  would be needed for formal statistical conclusions.

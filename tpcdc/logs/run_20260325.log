@@ -1,0 +1,180 @@
+Device: mps
+Epochs — SimCLR: 500 | Classifier: 200
+
+============================================================
+  Phase 1: Loading CIFAR-10
+============================================================
+Train pool: 50000 images | Test: 10,000 images
+
+============================================================
+  Phase 2: SimCLR Pretraining (Step 1a)
+============================================================
+[SimCLR] Loading backbone from simclr.pth
+
+============================================================
+  Phase 3: Extracting Embeddings
+============================================================
+[SimCLR] Extracted embeddings: torch.Size([50000, 512])
+
+============================================================
+  Phase 4: K-means Clustering | B=10 clusters
+============================================================
+[K-means] Converged at iteration 33
+[K-means] 10 clusters populated (requested 10)
+
+============================================================
+  Phase 5: Sample Selection | B=10
+============================================================
+[TypiClust] Selecting 10 samples from 10 clusters (min_size=5)
+  Selected 2/10 | last cluster=4 (size=5631)
+  Selected 4/10 | last cluster=1 (size=5090)
+  Selected 6/10 | last cluster=6 (size=4952)
+  Selected 8/10 | last cluster=3 (size=4340)
+  Selected 10/10 | last cluster=2 (size=3921)
+[TypiClust] Done. 10 samples selected.
+[TPCRP] Selected indices (B=10): [12943, 30085, 46119, 28396, 3766, 18426, 29494, 17387, 37111, 18923]
+[Random] Selected 10 samples (seed=42)
+[Random] Selected indices (B=10): [4297, 38691, 4461, 32723, 21941, 21648, 34867, 4708, 10073, 42926]
+
+============================================================
+  Phase 6: Classifier Training & Evaluation | B=10
+============================================================
+
+[Classifier] TPCRP | B=10 | training on 10 samples
+  Epoch [   1/200]  loss=2.4541  train_acc=10.0%  lr=0.02500
+  Epoch [   2/200]  loss=2.0375  train_acc=30.0%  lr=0.02499
+  Epoch [   3/200]  loss=2.1546  train_acc=30.0%  lr=0.02499
+  Epoch [   4/200]  loss=1.6719  train_acc=60.0%  lr=0.02498
+  Epoch [   5/200]  loss=1.4746  train_acc=60.0%  lr=0.02496
+  Epoch [   6/200]  loss=1.2646  train_acc=60.0%  lr=0.02494
+  Epoch [   7/200]  loss=0.9125  train_acc=80.0%  lr=0.02492
+  Epoch [   8/200]  loss=0.9433  train_acc=90.0%  lr=0.02490
+  Epoch [   9/200]  loss=0.9938  train_acc=80.0%  lr=0.02488
+  Epoch [  10/200]  loss=0.5395  train_acc=90.0%  lr=0.02485
+  Epoch [  11/200]  loss=0.3383  train_acc=100.0%  lr=0.02481
+  Epoch [  12/200]  loss=0.2114  train_acc=100.0%  lr=0.02478
+  Epoch [  13/200]  loss=0.0577  train_acc=100.0%  lr=0.02474
+  Epoch [  14/200]  loss=0.0572  train_acc=100.0%  lr=0.02470
+  Epoch [  15/200]  loss=0.0424  train_acc=100.0%  lr=0.02465
+  Epoch [  16/200]  loss=0.0188  train_acc=100.0%  lr=0.02461
+  Epoch [  17/200]  loss=0.0297  train_acc=100.0%  lr=0.02456
+  Epoch [  18/200]  loss=0.0095  train_acc=100.0%  lr=0.02450
+  Epoch [  19/200]  loss=0.0058  train_acc=100.0%  lr=0.02445
+  Epoch [  20/200]  loss=0.0234  train_acc=100.0%  lr=0.02439
+  Epoch [  21/200]  loss=0.0040  train_acc=100.0%  lr=0.02433
+  Epoch [  22/200]  loss=0.0051  train_acc=100.0%  lr=0.02426
+  Epoch [  23/200]  loss=0.0032  train_acc=100.0%  lr=0.02419
+  Epoch [  24/200]  loss=0.0029  train_acc=100.0%  lr=0.02412
+  Epoch [  25/200]  loss=0.0027  train_acc=100.0%  lr=0.02405
+  Epoch [  50/200]  loss=0.0003  train_acc=100.0%  lr=0.02134
+  Epoch [ 100/200]  loss=0.0001  train_acc=100.0%  lr=0.01250
+  Epoch [ 150/200]  loss=0.0001  train_acc=100.0%  lr=0.00366
+  Epoch [ 200/200]  loss=0.0001  train_acc=100.0%  lr=0.00000
+[Result] TPCRP | B=10 | Test accuracy: 19.27%
+
+[Classifier] Random | B=10 | training on 10 samples
+  Epoch [   1/200]  loss=2.6301  train_acc=0.0%  lr=0.02500
+  Epoch [   2/200]  loss=2.3260  train_acc=30.0%  lr=0.02499
+  Epoch [   3/200]  loss=3.1144  train_acc=20.0%  lr=0.02499
+  Epoch [   4/200]  loss=2.4068  train_acc=40.0%  lr=0.02498
+  Epoch [   5/200]  loss=1.6544  train_acc=70.0%  lr=0.02496
+  Epoch [   6/200]  loss=1.3975  train_acc=60.0%  lr=0.02494
+  Epoch [   7/200]  loss=0.7886  train_acc=80.0%  lr=0.02492
+  Epoch [   8/200]  loss=0.6027  train_acc=90.0%  lr=0.02490
+  Epoch [   9/200]  loss=0.3952  train_acc=90.0%  lr=0.02488
+  Epoch [  10/200]  loss=0.2551  train_acc=100.0%  lr=0.02485
+  Epoch [  11/200]  loss=0.1441  train_acc=100.0%  lr=0.02481
+  Epoch [  12/200]  loss=0.0967  train_acc=100.0%  lr=0.02478
+  Epoch [  13/200]  loss=0.0386  train_acc=100.0%  lr=0.02474
+  Epoch [  14/200]  loss=0.1684  train_acc=90.0%  lr=0.02470
+  Epoch [  15/200]  loss=0.0415  train_acc=100.0%  lr=0.02465
+  Epoch [  16/200]  loss=0.2449  train_acc=90.0%  lr=0.02461
+  Epoch [  17/200]  loss=0.0101  train_acc=100.0%  lr=0.02456
+  Epoch [  18/200]  loss=0.0623  train_acc=100.0%  lr=0.02450
+  Epoch [  19/200]  loss=0.0145  train_acc=100.0%  lr=0.02445
+  Epoch [  20/200]  loss=0.0063  train_acc=100.0%  lr=0.02439
+  Epoch [  25/200]  loss=0.4441  train_acc=90.0%  lr=0.02405
+  Epoch [  50/200]  loss=0.0005  train_acc=100.0%  lr=0.02134
+  Epoch [ 100/200]  loss=0.0003  train_acc=100.0%  lr=0.01250
+  Epoch [ 150/200]  loss=0.0002  train_acc=100.0%  lr=0.00366
+  Epoch [ 200/200]  loss=0.0002  train_acc=100.0%  lr=0.00000
+[Result] Random | B=10 | Test accuracy: 17.18%
+
+============================================================
+  Phase 4: K-means Clustering | B=50 clusters
+============================================================
+[K-means] Converged at iteration 57
+[K-means] 50 clusters populated (requested 50)
+
+============================================================
+  Phase 5: Sample Selection | B=50
+============================================================
+[TypiClust] Selecting 50 samples from 50 clusters (min_size=5)
+  Selected 10/50 | last cluster=19 (size=1225)
+  Selected 20/50 | last cluster=6 (size=1072)
+  Selected 30/50 | last cluster=13 (size=945)
+  Selected 40/50 | last cluster=30 (size=774)
+  Selected 50/50 | last cluster=26 (size=590)
+[TypiClust] Done. 50 samples selected.
+
+============================================================
+  Phase 6: Classifier Training & Evaluation | B=50
+============================================================
+
+[Classifier] TPCRP | B=50 | training on 50 samples
+  Epoch [   1/200]  loss=2.4388  train_acc=6.0%  lr=0.02500
+  Epoch [   2/200]  loss=2.2462  train_acc=12.0%  lr=0.02499
+  Epoch [   3/200]  loss=2.1827  train_acc=22.0%  lr=0.02499
+  Epoch [   4/200]  loss=2.1258  train_acc=26.0%  lr=0.02498
+  Epoch [   5/200]  loss=2.0241  train_acc=28.0%  lr=0.02496
+  Epoch [   6/200]  loss=1.8802  train_acc=36.0%  lr=0.02494
+  Epoch [   7/200]  loss=1.8779  train_acc=32.0%  lr=0.02492
+  Epoch [   8/200]  loss=1.7215  train_acc=42.0%  lr=0.02490
+  Epoch [   9/200]  loss=1.6400  train_acc=46.0%  lr=0.02488
+  Epoch [  10/200]  loss=1.5378  train_acc=56.0%  lr=0.02485
+  Epoch [  11/200]  loss=1.3975  train_acc=58.0%  lr=0.02481
+  Epoch [  12/200]  loss=1.2516  train_acc=62.0%  lr=0.02478
+  Epoch [  13/200]  loss=1.1415  train_acc=60.0%  lr=0.02474
+  Epoch [  14/200]  loss=0.9039  train_acc=78.0%  lr=0.02470
+  Epoch [  15/200]  loss=0.7790  train_acc=78.0%  lr=0.02465
+  Epoch [  16/200]  loss=0.7670  train_acc=84.0%  lr=0.02461
+  Epoch [  17/200]  loss=0.5398  train_acc=90.0%  lr=0.02456
+  Epoch [  18/200]  loss=0.4205  train_acc=96.0%  lr=0.02450
+  Epoch [  19/200]  loss=0.4429  train_acc=88.0%  lr=0.02445
+  Epoch [  20/200]  loss=0.3825  train_acc=94.0%  lr=0.02439
+  Epoch [  21/200]  loss=0.2185  train_acc=96.0%  lr=0.02433
+  Epoch [  22/200]  loss=0.1626  train_acc=100.0%  lr=0.02426
+  Epoch [  25/200]  loss=0.0595  train_acc=100.0%  lr=0.02405
+  Epoch [  30/200]  loss=0.0203  train_acc=100.0%  lr=0.02364
+  Epoch [  50/200]  loss=0.0013  train_acc=100.0%  lr=0.02134
+  Epoch [ 100/200]  loss=0.0007  train_acc=100.0%  lr=0.01250
+  Epoch [ 150/200]  loss=0.0006  train_acc=100.0%  lr=0.00366
+  Epoch [ 200/200]  loss=0.0008  train_acc=100.0%  lr=0.00000
+[Result] TPCRP | B=50 | Test accuracy: 23.60%
+
+[Classifier] Random | B=50 | training on 50 samples
+  Epoch [   1/200]  loss=2.4459  train_acc=14.0%  lr=0.02500
+  Epoch [   5/200]  loss=1.9901  train_acc=28.0%  lr=0.02496
+  Epoch [  10/200]  loss=1.5361  train_acc=54.0%  lr=0.02485
+  Epoch [  15/200]  loss=0.9975  train_acc=74.0%  lr=0.02465
+  Epoch [  20/200]  loss=0.3512  train_acc=98.0%  lr=0.02439
+  Epoch [  22/200]  loss=0.3157  train_acc=96.0%  lr=0.02426
+  Epoch [  25/200]  loss=0.1152  train_acc=98.0%  lr=0.02405
+  Epoch [  26/200]  loss=0.0935  train_acc=100.0%  lr=0.02397
+  Epoch [  30/200]  loss=0.0278  train_acc=100.0%  lr=0.02364
+  Epoch [  50/200]  loss=0.0028  train_acc=100.0%  lr=0.02134
+  Epoch [ 100/200]  loss=0.0007  train_acc=100.0%  lr=0.01250
+  Epoch [ 150/200]  loss=0.0007  train_acc=100.0%  lr=0.00366
+  Epoch [ 200/200]  loss=0.0005  train_acc=100.0%  lr=0.00000
+[Result] Random | B=50 | Test accuracy: 20.33%
+
+============================================================
+  FINAL RESULTS — TPCRP vs Random Baseline
+============================================================
+  Budget      Method   Test Accuracy
+--------------------------------------
+      10       TPCRP          19.27%
+      10      Random          17.18%
+
+      50       TPCRP          23.60%
+      50      Random          20.33%

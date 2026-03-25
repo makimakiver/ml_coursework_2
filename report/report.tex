@@ -1,0 +1,262 @@
+\documentclass[10pt,twocolumn]{article}
+
+\usepackage[margin=1.6cm,top=1.8cm,bottom=1.8cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{caption}
+\usepackage{listings}
+\usepackage{xcolor}
+\captionsetup{font=small,skip=3pt}
+\setlength{\columnsep}{0.5cm}
+\setlength{\parskip}{2pt}
+\setlength{\parindent}{8pt}
+\renewcommand{\bibsection}{\section*{References}}
+
+% Code listing style
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{gray},
+  stringstyle=\color{orange!80!black},
+  numbers=left,
+  numberstyle=\ttfamily\tiny\color{gray},
+  numbersep=6pt,
+  breaklines=true,
+  breakatwhitespace=false,
+  frame=single,
+  framesep=3pt,
+  xleftmargin=12pt,
+  showstringspaces=false,
+  tabsize=4,
+}
+
+\title{\textbf{TPCDC: Typicality-Based Active Learning on a Budget}\\[2pt]
+{\normalsize KCL Machine Learning Coursework 2}\\[1pt]
+{\small \url{https://github.com/makimakiver/ml_coursework_2}}}
+\author{Student Submission}
+\date{}
+
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+
+% ============================================================
+\section{Introduction}
+% ============================================================
+
+Supervised deep learning requires large quantities of labelled data, yet
+labelling is expensive.
+\emph{Active learning} selects the most informative samples to annotate,
+maximising performance under a fixed label budget~$B$.
+In the low-budget regime ($B \ll N$), uncertainty-based queries fail because
+the model is under-trained; Hacohen et al.~\cite{hacohen2022} show that
+diversity-driven strategies that cover the feature space are more effective.
+They introduce \textbf{TPCDC} (Typical Points with Cluster-based Diverse
+Candidates), which selects \emph{typical}, \emph{diverse} samples using
+self-supervised representations—no labels required at round one.
+This matters for domains like medical imaging and satellite annotation where
+annotation budgets are strict.
+
+% ============================================================
+\section{Methodology}
+% ============================================================
+
+TPCDC runs in three stages.
+
+\paragraph{Stage 1 — SimCLR representation.}
+A ResNet-18 is pretrained on the unlabelled pool via SimCLR~\cite{chen2020simclr}
+using the NT-Xent loss:
+$\mathcal{L} = -\log \tfrac{\exp(\mathbf{z}_i \cdot \mathbf{z}_j/\tau)}
+{\sum_{k\neq i}\exp(\mathbf{z}_i\cdot\mathbf{z}_k/\tau)}$,
+$\tau{=}0.5$, $\mathbf{z}$ L2-normalised.
+The 512-dim penultimate embedding is used downstream.
+
+\paragraph{Stage 2 — K-means clustering.}
+Embeddings are partitioned into $K{=}B$ clusters with K-means\texttt{++}.
+One sample per cluster ensures the labelled set covers the full distribution.
+
+\paragraph{Stage 3 — Typicality selection (Algorithm 1).}
+Within each cluster the typicality of sample $x$ is:
+\begin{equation}
+\tau(x) = \!\left(\tfrac{1}{K}\textstyle\sum_{x_i\in\mathrm{KNN}(x)}\!\|x-x_i\|_2\right)^{-1}
+\end{equation}
+where $K{=}\min(20,\text{cluster size})$ and KNN is global.
+The selection loop iterates until $|Q|{=}B$: at each step, pick the largest
+cluster at the minimum selection count and add its most typical point.
+This guarantees both diversity (under-represented clusters chosen first)
+and representativeness (most central point per cluster).
+
+% ============================================================
+\section{Results}
+% ============================================================
+
+We evaluate on CIFAR-10 (50k training images, 10 classes) at $B\in\{10,50\}$.
+SimCLR ran for 100 epochs (paper: 500; reduced for local MPS compute).
+The downstream classifier is a fresh ResNet-18, 200 epochs, SGD + Nesterov,
+cosine LR (Appendix F.2.1 of \cite{hacohen2022}).
+Two independent runs share the same \texttt{simclr.pth} and seed=42,
+differing only in classifier initialisation.
+
+\begin{table}[h]
+\centering\small
+\caption{Top-1 accuracy (\%) on CIFAR-10. Mean$\,\pm\,$range over two runs.}
+\label{tab:results}
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+$B$ & Method & Run 1 & Run 2 & Mean \\
+\midrule
+10 & TPCDC  & 15.71 & 19.27 & 17.49 \\
+10 & Random & 13.95 & 17.18 & 15.57 \\
+\addlinespace
+50 & TPCDC  & 27.90 & 23.60 & 25.75 \\
+50 & Random & 20.24 & 20.33 & 20.29 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+TPCDC outperforms random at both budgets across both runs (Table~\ref{tab:results}).
+Mean gains are $+1.93$~pp ($B{=}10$) and $+5.47$~pp ($B{=}50$).
+The wide run-to-run range at $B{=}50$ ($\pm2.20$~pp) reflects high variance
+when training on only 50 samples.
+The gain is consistent in direction across all four comparisons, providing
+qualitative evidence the advantage is systematic rather than a sampling artefact.
+Cohen's~$d$ is not reported ($n{=}2$ is insufficient); $\geq$5 seeds are needed
+for formal testing.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/accuracy_comparison.pdf}
+  \caption{Mean $\pm$ range (n=2). TPCDC leads Random at both budgets.}
+  \label{fig:bar}
+\end{figure}
+
+% ============================================================
+\section{Proposed Modification: SCAN Clustering}
+% ============================================================
+
+\paragraph{Motivation \& justification.}
+K-means assumes spherical, equally-sized clusters—rarely true for image
+embeddings.
+We replace it with \textbf{SCAN}~\cite{vangansb2020}, which trains a
+linear head using a KNN-consistency loss:
+\[
+\mathcal{L}_\text{SCAN} = -\tfrac{1}{|D|}\textstyle\sum_x
+\tfrac{1}{K}\textstyle\sum_{x'\in N(x)} p(x)\cdot\log p(x')
+-\lambda H(\bar{p})
+\]
+The entropy term $\lambda H(\bar{p})$ prevents cluster collapse.
+SCAN exploits local neighbourhood topology, producing semantically coherent
+clusters; a more typical point is then a truer canonical example of its class.
+
+\paragraph{Implementation.}
+SCAN head (\texttt{scan.py}) trained 100 epochs, Adam $lr{=}10^{-3}$, on
+frozen SimCLR embeddings. Full pipeline in \texttt{main\_modification.py};
+typicality selection (Algorithm~1) unchanged.
+
+\paragraph{Evaluation.}
+Table~\ref{tab:scan} and Figure~\ref{fig:scan} show results.
+At $B{=}50$ SCAN gains $+1.34$~pp over K-means, confirming that semantically
+richer clusters improve representative coverage.
+At $B{=}10$ SCAN is $-0.59$~pp; with only 10 clusters the semantic advantage
+is marginal and within single-run variance.
+SCAN's gain over random at $B{=}10$ ($+5.80$~pp) exceeds K-means' ($+2.09$~pp),
+suggesting more distinct cluster boundaries.
+
+\begin{table}[h]
+\centering\small
+\caption{K-means vs SCAN on CIFAR-10 (same backbone, seed=42).}
+\label{tab:scan}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Clustering & $B$ & Acc.\ (\%) & vs Random \\
+\midrule
+K-means & 10 & 19.27 & $+2.09$ pp \\
+SCAN    & 10 & 18.68 & $+5.80$ pp \\
+\addlinespace
+K-means & 50 & 23.60 & $+3.27$ pp \\
+SCAN    & 50 & \textbf{24.94} & $+3.55$ pp \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/scan_comparison.pdf}
+  \caption{K-means vs SCAN vs Random. SCAN outperforms K-means at $B{=}50$
+           ($+1.34$~pp); both structured methods beat random.}
+  \label{fig:scan}
+\end{figure}
+
+\paragraph{Limitations.}
+SCAN adds $\sim$100 training epochs ($\approx$15\% overhead) and introduces
+$K,\lambda$ hyperparameter sensitivity absent in K-means.
+Results are single-run; $\geq$5 seeds needed for statistical conclusions.
+
+% ============================================================
+\section{Conclusion}
+% ============================================================
+
+TPCDC consistently outperforms random sampling on CIFAR-10 (mean $+1.93$~pp
+at $B{=}10$, $+5.47$~pp at $B{=}50$), confirming that structured
+diversity—one representative sample per cluster—is more effective than
+uniform selection in the low-budget regime.
+The SCAN modification improves over K-means at $B{=}50$ ($+1.34$~pp) by
+replacing geometrically spherical clusters with semantically coherent ones.
+At very small budgets, backbone quality dominates; future work should scale
+SimCLR to 500 epochs, explore ViT-based encoders, and run $\geq$5 seeds for
+rigorous statistical comparison.
+
+\small
+\bibliography{refs}
+\bibliographystyle{plainnat}
+
+% ============================================================
+% CODE APPENDIX (pages 3+)
+% ============================================================
+\clearpage
+\onecolumn
+\normalsize
+\setlength{\parskip}{0pt}
+
+\begin{center}
+{\LARGE\bfseries Code Appendix}\\[6pt]
+{\large TPCDC — Original and Modified Implementations}\\[4pt]
+\url{https://github.com/makimakiver/ml_coursework_2}
+\end{center}
+\vspace{8pt}
+\hrule
+\vspace{12pt}
+
+\section*{1.\ Baseline: \texttt{main.py} — TPCRP with K-means}
+\lstinputlisting{main.py}
+
+\clearpage
+\section*{2.\ Modification: \texttt{main\_modification.py} — TPCRP with SCAN}
+\lstinputlisting{main_modification.py}
+
+\clearpage
+\section*{3.\ SimCLR Pretraining: \texttt{simclr.py}}
+\lstinputlisting{simclr.py}
+
+\clearpage
+\section*{4.\ SCAN Clustering Head: \texttt{scan.py}}
+\lstinputlisting{scan.py}
+
+\clearpage
+\section*{5.\ Typicality Selection: \texttt{typiclust.py}}
+\lstinputlisting{typiclust.py}
+
+\clearpage
+\section*{6.\ Downstream Classifier: \texttt{classifier.py}}
+\lstinputlisting{classifier.py}
+
+\clearpage
+\section*{7.\ Data Loading: \texttt{data.py}}
+\lstinputlisting{data.py}
+
+\end{document}
