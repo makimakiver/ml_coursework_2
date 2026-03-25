@@ -5,6 +5,3 @@ __pycache__/
 
 # CIFAR-10 dataset (too large for GitHub — download via torchvision)
 tpcdc/data/
-
-# Superpowers brainstorm temp files
-.superpowers/
